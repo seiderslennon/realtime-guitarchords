@@ -57,11 +57,3 @@ python realtime.py --list-devices
 python realtime.py                 # large vocabulary
 python realtime.py --majmin        # stabler maj/min
 ```
-
-## Status
-
-- [x] Remove Noise2Fret
-- [x] Scratch/home split + BTC clone + weights
-- [x] Offline + live scaffold
-- [ ] Validate on example.mp3 / your guitar recording
-- [ ] Tune hop / trust-tail / debounce on real playing
