@@ -1,0 +1,27 @@
+# Scratch symlinks / bulky local artifacts (with or without trailing slash)
+/vendor
+/vendor/
+/weights
+/weights/
+/recordings
+/recordings/
+/venv
+/venv/
+.venv/
+pydeps/
+pydeps310/
+wheels/
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.lab
+*.midi
+*.mid
+.DS_Store
+*.wav
+*.mp3
+!tests/fixtures/**
+.env
+TrainedModels/
+Files/

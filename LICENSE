@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 Riccardo
+Copyright (c) 2026 GuitarBot contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,3 +19,19 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---------------------------------------------------------------------------
+Third-party notice
+---------------------------------------------------------------------------
+
+This project vendors / depends on:
+
+- BTC-ISMIR19 — Copyright (c) 2019 Jonggwon Park — MIT
+  https://github.com/jayg996/BTC-ISMIR19
+
+Pretrained checkpoints are derived from annotated commercial recordings
+used in the original BTC paper. Treat weights as research artifacts; do not
+redistribute them casually. See upstream README for dataset citations.
+
+JamPilot's NumPy BTC port (optional reference under vendor/jampilot_btc.py)
+is MIT-licensed: https://github.com/jweigend/JamPilot
