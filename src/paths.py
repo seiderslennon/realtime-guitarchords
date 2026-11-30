@@ -6,9 +6,10 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
-# Prefer explicit env, else PACE scratch layout used on this machine.
-DEFAULT_SCRATCH = Path("/storage/scratch1/3/lseiders3/GuitarBot")
-SCRATCH_ROOT = Path(os.environ.get("GUITARBOT_SCRATCH", DEFAULT_SCRATCH))
+# Prefer explicit env; else PACE scratch if present; else local .scratch.
+_PACE_SCRATCH = Path("/storage/scratch1/3/lseiders3/GuitarBot")
+_DEFAULT_SCRATCH = _PACE_SCRATCH if _PACE_SCRATCH.exists() else (REPO_ROOT / ".scratch")
+SCRATCH_ROOT = Path(os.environ.get("GUITARBOT_SCRATCH", str(_DEFAULT_SCRATCH)))
 
 
 def _resolve(name: str) -> Path:

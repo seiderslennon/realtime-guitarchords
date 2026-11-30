@@ -12,6 +12,63 @@ import numpy as np
 from btc_engine import BTCEngine, SR, WINDOW_SEC
 
 
+def _device_label(sd, device: int | None) -> str:
+    idx = sd.default.device[0] if device is None else device
+    info = sd.query_devices(idx)
+    return f"{idx}: {info['name']}"
+
+
+def check_mic(sd, device: int | None, seconds: float = 8.0) -> None:
+    """Live RMS meter — no BTC. Speak/play; bar should move."""
+    peak_box = [0.0]
+
+    def callback(indata, frames, time_info, status):  # noqa: ARG001
+        if status:
+            print(f"\n{status}", file=sys.stderr, flush=True)
+        mono = indata[:, 0]
+        peak_box[0] = float(np.sqrt(np.mean(mono * mono)))
+
+    print(f"Mic check on {_device_label(sd, device)} @ {SR} Hz", flush=True)
+    print("Play/speak into the mic — bar should move. Ctrl+C to stop.\n", flush=True)
+
+    with sd.InputStream(
+        samplerate=SR,
+        channels=1,
+        dtype="float32",
+        blocksize=int(SR * 0.05),
+        device=device,
+        callback=callback,
+    ):
+        try:
+            t0 = time.time()
+            max_rms = 0.0
+            while time.time() - t0 < seconds:
+                rms = peak_box[0]
+                max_rms = max(max_rms, rms)
+                # ~0.05 is moderately loud speech into a laptop mic
+                width = 40
+                filled = min(width, int(rms / 0.05 * width))
+                bar = "#" * filled + "-" * (width - filled)
+                print(f"\r  [{bar}] rms={rms:.4f}  peak={max_rms:.4f}   ", end="", flush=True)
+                time.sleep(0.05)
+            print()
+            if max_rms < 0.001:
+                print(
+                    "No usable signal (rms stayed ~0).\n"
+                    "On macOS this usually means Microphone permission is off for the app\n"
+                    "hosting this terminal (often Cursor, Terminal, or iTerm):\n"
+                    "  System Settings → Privacy & Security → Microphone → enable the app,\n"
+                    "  then fully quit & reopen it and re-run --check-mic.\n"
+                    "Also confirm System Settings → Sound → Input level moves when you speak.",
+                    file=sys.stderr,
+                )
+            else:
+                print(f"OK — heard audio (peak rms={max_rms:.4f}).")
+
+        except KeyboardInterrupt:
+            print("\nStopped.")
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description="Live mic → BTC chords")
     p.add_argument("--hop-ms", type=float, default=250.0, help="Analysis hop (ms)")
@@ -28,6 +85,17 @@ def main() -> None:
     )
     p.add_argument("--device", type=int, default=None, help="sounddevice input index")
     p.add_argument("--list-devices", action="store_true")
+    p.add_argument(
+        "--check-mic",
+        action="store_true",
+        help="Level meter only (no model) to verify the input device",
+    )
+    p.add_argument(
+        "--check-seconds",
+        type=float,
+        default=8.0,
+        help="Duration for --check-mic (default 8)",
+    )
     args = p.parse_args()
 
     try:
@@ -40,6 +108,10 @@ def main() -> None:
         print(sd.query_devices())
         return
 
+    if args.check_mic:
+        check_mic(sd, args.device, seconds=args.check_seconds)
+        return
+
     print("Loading BTC…", flush=True)
     engine = BTCEngine(large_voca=not args.majmin)
     hop_s = args.hop_ms / 1000.0
@@ -47,6 +119,7 @@ def main() -> None:
     maxlen = int(buf_secs * SR)
     ring = collections.deque(maxlen=maxlen)
     last_printed = None
+    last_warn = 0.0
 
     def callback(indata, frames, time_info, status):  # noqa: ARG001
         if status:
@@ -55,7 +128,8 @@ def main() -> None:
         ring.extend(mono.tolist())
 
     print(
-        f"Listening @ {SR} Hz | window={WINDOW_SEC:.1f}s hop={args.hop_ms:.0f}ms "
+        f"Listening on {_device_label(sd, args.device)} @ {SR} Hz | "
+        f"window={WINDOW_SEC:.1f}s hop={args.hop_ms:.0f}ms "
         f"| distrust last {args.trust_tail:.1f}s | Ctrl+C to stop",
         flush=True,
     )
@@ -77,6 +151,14 @@ def main() -> None:
                 n = int(WINDOW_SEC * SR)
                 if y.size > n:
                     y = y[-n:]
+                rms = float(np.sqrt(np.mean(y * y)))
+                now = time.time()
+                if rms < 0.001 and now - last_warn > 5.0:
+                    print(
+                        "[warn] input near silence — try --check-mic or another --device",
+                        flush=True,
+                    )
+                    last_warn = now
                 segs = engine.recognize_audio(
                     y, sr=SR, trust_tail_sec=args.trust_tail, min_segment_sec=0.25
                 )

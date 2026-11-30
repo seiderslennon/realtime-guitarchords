@@ -9,8 +9,23 @@ from typing import Iterable
 
 import numpy as np
 import torch
+import yaml
 
 from paths import BTC_DIR, weight_path
+
+# BTC (2019) expects older NumPy / PyYAML APIs.
+for _alias, _type in (("float", float), ("int", int), ("bool", bool)):
+    if not hasattr(np, _alias):
+        setattr(np, _alias, _type)
+
+if not getattr(yaml.load, "_guitarbot_patched", False):
+    _yaml_load = yaml.load
+
+    def _yaml_load_compat(stream, Loader=None):  # noqa: N803
+        return _yaml_load(stream, Loader=Loader or yaml.SafeLoader)
+
+    _yaml_load_compat._guitarbot_patched = True  # type: ignore[attr-defined]
+    yaml.load = _yaml_load_compat
 
 if str(BTC_DIR) not in sys.path:
     sys.path.insert(0, str(BTC_DIR))
